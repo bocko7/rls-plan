@@ -312,7 +312,7 @@ details.panel li { margin-bottom:6px; }
           <div class="hint" style="margin-bottom:8px">One shared UL 710B ventless production kitchen (no Type I hood) making the daycare’s meals and the café’s soups, cakes and baked goods. The café bears its share (%) of the kitchen’s staff and opex every year and of the build-out in Year 0. All dollar figures are planning estimates, not quotes or a bid.</div>
           <div class="toggle-row">
             <input type="checkbox" id="kitOn" />
-            <label for="kitOn" style="flex-direction:row;gap:8px;align-items:center"><strong>Include shared kitchen costs in the café</strong></label>
+            <label for="kitOn" style="flex-direction:row;gap:8px;align-items:center"><strong>Include shared kitchen</strong></label>
           </div>
           <div class="fields">
             <label><strong>Café share of kitchen %</strong><input type="number" id="kitShare" step="1" min="0" max="100" /><span class="hint">WITH KITCHEN: 25% café / 75% daycare</span></label>
@@ -1505,10 +1505,47 @@ function render() {
   renderTax(s);
 }
 
+// ---- One kitchen switch (Dec 10 2026, Boyan via Renewal Cafe Manager): the checkbox flips the WHOLE kitchen scenario together ----
+// The kitchen-dependent inputs are exactly the WITH KITCHEN deltas (kitchen costs + in-house category costs + soup/cake attach).
+// ON  = those inputs take the WITH KITCHEN values and the preset becomes "kitchen".
+// OFF = those inputs return to the values of the base preset the user came from (CURRENT, or ORIGINAL), and the preset returns to it.
+let KIT_BASE = "landlord";        // base preset to return to when the switch is turned off
+let KIT_SAVED = null;             // base-preset inputs remembered while the kitchen is on (edits made in CURRENT / ORIGINAL)
+let KIT_ON_SAVED = null;          // kitchen inputs remembered while the kitchen is off (edits made in WITH KITCHEN, e.g. café share)
+const KIT_SWITCH_KEYS = Object.keys(KITCHEN_DELTAS).filter(k => k !== "kitOn");
+const sameVal = (a, b) => typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-9 : a === b;
+function kitchenSwitch(on) {
+  const s = read(), inputs = () => { const o = { ...s }; delete o.preset; return o; };
+  if (on) {
+    if (s.preset !== "kitchen") { KIT_BASE = s.preset === "planned" ? "planned" : "landlord"; KIT_SAVED = inputs(); }
+    const o = inputs();                                   // keep everything the user has now (customers, lease, …)
+    KIT_SWITCH_KEYS.forEach(k => { o[k] = KITCHEN_DELTAS[k]; });
+    if (KIT_ON_SAVED) KIT_SWITCH_KEYS.forEach(k => { if (KIT_ON_SAVED[k] !== undefined) o[k] = KIT_ON_SAVED[k]; }); // kitchen-side edits from before
+    o.kitOn = 1; o.preset = "kitchen";
+    write(o);
+  } else {
+    if (s.preset === "kitchen") KIT_ON_SAVED = inputs();
+    const base = KIT_BASE === "planned" ? "planned" : "landlord";
+    const o = inputs();
+    KIT_SWITCH_KEYS.forEach(k => { o[k] = KIT_SAVED && KIT_SAVED[k] !== undefined ? KIT_SAVED[k] : PRESET_VALUES[base][k]; }); // back to the base preset's values
+    o.kitOn = 0; o.preset = base;
+    write(o);
+  }
+  render();
+}
+let KIT_PENDING = null; // saved kitchen scenario set aside at page load (see the save/restore script); loaded by the WITH KITCHEN button
+function restoreSavedKitchen() {
+  if (!KIT_PENDING) return false;
+  const st = KIT_PENDING; KIT_PENDING = null;
+  const c = read(); if (c.preset !== "kitchen") { KIT_BASE = c.preset === "planned" ? "planned" : "landlord"; KIT_SAVED = { ...c }; delete KIT_SAVED.preset; }
+  write(st); render();
+  return true;
+}
 function setPreset(name, applyValues) {
   name = presetOf(name); // three presets: ORIGINAL SCENARIO = planned (p.12), CURRENT SCENARIO = landlord Nov 24, 2026 terms on 7,000 sf (default), WITH KITCHEN = CURRENT + shared ventless kitchen
   document.querySelectorAll(".preset").forEach(el => el.classList.toggle("active", el.dataset.preset === name));
-  if (applyValues) { write({ ...PRESET_VALUES[name] }); return; }
+  if (applyValues) { if (name !== "kitchen") { KIT_BASE = name; KIT_SAVED = null; KIT_ON_SAVED = null; } else if (read().preset !== "kitchen") { const c = read(); KIT_BASE = c.preset === "planned" ? "planned" : "landlord"; KIT_SAVED = c; delete KIT_SAVED.preset; }
+    write({ ...PRESET_VALUES[name] }); return; }
   render();
 }
 
@@ -1519,8 +1556,8 @@ function bind() {
   });
   $("presetPlan").addEventListener("click", () => setPreset("planned", true));
   $("presetLL").addEventListener("click", () => setPreset("landlord", true));
-  $("presetKit").addEventListener("click", () => setPreset("kitchen", true));
-  document.querySelectorAll(".scen-btn").forEach(b => b.addEventListener("click", () => setPreset(b.dataset.scen, true)));
+  $("presetKit").addEventListener("click", () => { if (restoreSavedKitchen()) return; setPreset("kitchen", true); });
+  $("kitOn").addEventListener("change", () => kitchenSwitch($("kitOn").checked));
   $("btnPlanned").addEventListener("click", () => { write({ ...PLANNED_LL }); render(); }); // Nov 25 2026: CURRENT SCENARIO is the default
   $("btnSave").addEventListener("click", () => {
     const data = read();
@@ -1863,7 +1900,7 @@ render();
     el.classList.toggle("mod", diff.length > 0);
     el.textContent = `Active: ${PRESET_NAMES[cur]}` + (diff.length ? ` — modified (${diff.length} input${diff.length === 1 ? "" : "s"} changed; click the button to reset)` : " — as published");
     el.title = diff.length ? "Changed: " + diff.slice(0, 40).join(", ") + (diff.length > 40 ? ", …" : "") : ""; };
-  scenBar.addEventListener("click", e => { const b = e.target.closest(".scen-btn"); if (!b) return; setPreset(b.dataset.scen, true); markScen(); try { document.dispatchEvent(new Event("change")); } catch (x) {} if (window.__fullRender) window.__fullRender(); });
+  scenBar.addEventListener("click", e => { const b = e.target.closest(".scen-btn"); if (!b) return; if (!(b.dataset.scen === "kitchen" && restoreSavedKitchen())) setPreset(b.dataset.scen, true); markScen(); try { document.dispatchEvent(new Event("change")); } catch (x) {} if (window.__fullRender) window.__fullRender(); });
   window.__markScen = markScen; markScen();
   const pad = () => { document.body.style.paddingTop = top.offsetHeight + "px"; };
   pad(); window.addEventListener("resize", pad); if (window.ResizeObserver) new ResizeObserver(pad).observe(top);
@@ -2060,7 +2097,7 @@ render();
    (before menu items) is migrated once: write() keeps every input incl. attach rates, category prices now come from the
    item roll-ups and soup/cake get their defaults; the v1 entry is left untouched so the previous app version still works. */
 (function(){
-  const KEY = "rls-scenarios-v2", OLD = "rls-scenarios-v1", DONE = "rls-scenarios-v2-migrated", PV = "rls-presets-2026-11-25";
+  const KEY = "rls-scenarios-v2", OLD = "rls-scenarios-v1", DONE = "rls-scenarios-v2-migrated", PV = "rls-presets-2026-11-25", KEY_KIT = "rls-scenarios-v2-kitchen";
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(read())); } catch (e) {} };
   /* Nov 17 2026 (Boyan): soup $4.95/$0.30 and cake $7.90/$2.50 at 0/day by default. A scenario saved with the earlier
      soup/cake defaults (10/day, $5.00/$0.99 and $8.00/$1.80) gets the new defaults once; any value the user changed is kept. Same for the proposal p.12 inputs below. */
@@ -2090,6 +2127,11 @@ render();
        Scenario 1 default) is dropped once and the page opens on CURRENT SCENARIO; saves made after that are restored as usual. */
     try { const p0 = raw && JSON.parse(raw).preset; if (raw && (!PRESET_LIST.includes(p0) || !localStorage.getItem(PV))) { localStorage.removeItem(KEY); localStorage.setItem(DONE, "1"); raw = null; } } catch (e) { raw = null; }
     localStorage.setItem(PV, "1");
+    /* Dec 10 2026 (Boyan, no-kitchen base rule): if the saved scenario is the WITH KITCHEN preset or has the kitchen on, do not reopen it.
+       The page opens on CURRENT SCENARIO with the kitchen off; the saved kitchen scenario is kept aside (KEY_KIT) so the WITH KITCHEN button can bring it back. */
+    try { if (raw) { const sj = JSON.parse(raw); if (sj.preset === "kitchen" || sj.kitOn) { localStorage.setItem(KEY_KIT, raw); localStorage.removeItem(KEY); KIT_PENDING = sj; raw = null; } }
+      if (!KIT_PENDING) { const kk = localStorage.getItem(KEY_KIT); if (kk) KIT_PENDING = JSON.parse(kk); } /* a later reload: the saved kitchen scenario is still available to the WITH KITCHEN button */
+    } catch (e) {}
     if (raw) { const st = JSON.parse(raw); const mig = !localStorage.getItem(SC) && st.preset !== "kitchen" && migrateSoupCake(st); /* WITH KITCHEN saves keep soup/cake 0.0625 and the in-house costs */ write(st); render(); if (mig || st.menuVersion !== MENU_VERSION || st.menuRollup === undefined) save(); }
     else if (!localStorage.getItem(DONE)) {
       const old = localStorage.getItem(OLD);
