@@ -115,6 +115,9 @@ tr.surplus td { font-weight: 700; color: var(--ok); font-size: 1.02rem; line-hei
   padding: 6px 8px; font-size: .88rem; min-width: 4.25rem; width: 100%;
   min-height: 2rem; box-sizing: border-box;
 }
+#boughtIn.bi-off #biTable input, #boughtIn.bi-off #biTable td { color: #8a8a8a; }
+#boughtIn.bi-off #biTable input { background: #eeeeee; }
+input:disabled { background: #eeeeee !important; color: #8a8a8a; cursor: not-allowed; }
 .flag { background: #fff7ed; border-left: 4px solid var(--accent2); padding: 10px 12px; border-radius: 8px; font-size: .85rem; margin: 8px 0; }
 .flag strong { color: var(--warn); }
 .toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
@@ -253,6 +256,18 @@ details.panel li { margin-bottom:6px; }
         <div class="flag" style="margin-top:12px">
           <strong>Menu v2 (2026-10-27):</strong> by default each category uses its planned Sale $ / Cost $ (editable); switch on “Category prices from menu items” to use the mix-weighted averages of the menu items below instead (edit item price, cost or mix %). Attach from mix sheet; units = customers × attach. Soup ($4.95/bowl, cost $0.30 incl. bowl and spoon) and cake ($7.90/piece, cost $2.50) are on the menu at 0/day by default (Boyan, Nov 17 2026; enter attach = units/day ÷ customers to include them). Flat White stays on the menu but is not in the calculations. Earlier locked category menu (Boyan, Oct 7): Coffee $6.50/$0.78 · Smoothies $9.75/$1.90 · Pastries $3.40/$0.95 · Cold sandwiches $8.20/$2.30 · Quiche $7.60/$2.30 (quiche is now a menu item at these values).
         </div>
+      </section>
+
+      <section class="card" id="boughtIn">
+        <h2>Bought-in soup &amp; cake (outside suppliers) <span>extra income · NOT included in the base plan</span></h2>
+        <div class="hint" style="margin:0 0 8px">Dec 10, 2026 (Boyan): soups come ready-to-heat from outside suppliers and cakes from outside bakeries, so soup and cake can be sold without the kitchen. These fields are for <strong>extra income</strong> that Boyan can fill in later: by default both volumes are 0/day, so they add nothing. Their result is shown only in the separate <strong>“Extra income (not in base plan)”</strong> summary below. It is never added to the base Year 0 expenses, Year 0 net, Year 5 cumulative cash, 5-year donations or any other base total. Enter the bought-in unit cost (your own figure), the selling price and units per day. Units per day are held constant in Years 1–5; the Year 3 price increase applies to the selling price, and the waste allowance and card processing are deducted as for the other categories.</div>
+        <div class="table-wrap"><table class="menu-table" id="biTable"><thead><tr><th>Item</th><th>Units / day (Years 1–5)</th><th>Selling price $</th><th>Bought-in unit cost $</th><th>Daily sales</th><th>Daily product cost</th><th>Daily contribution</th></tr></thead><tbody>
+          <tr><td>Soup (bought-in, ready-to-heat)</td><td><input type="number" id="bi_soup_day" step="1" min="0" value="0" /></td><td><input type="number" id="bi_soup_sale" step="0.05" min="0" value="4.95" /></td><td><input type="number" id="bi_soup_cost" step="0.05" min="0" placeholder="0.00" /></td><td><span id="bi_soup_ds">—</span></td><td><span id="bi_soup_dc">—</span></td><td><span id="bi_soup_ct">—</span></td></tr>
+          <tr><td>Cake (bought-in, outside bakery)</td><td><input type="number" id="bi_cake_day" step="1" min="0" value="0" /></td><td><input type="number" id="bi_cake_sale" step="0.05" min="0" value="7.90" /></td><td><input type="number" id="bi_cake_cost" step="0.05" min="0" placeholder="0.00" /></td><td><span id="bi_cake_ds">—</span></td><td><span id="bi_cake_dc">—</span></td><td><span id="bi_cake_ct">—</span></td></tr>
+        </tbody></table></div>
+        <h3 style="font-size:1rem;margin:14px 0 6px">Extra income (not in base plan) — bought-in soup &amp; cake</h3>
+        <div class="table-wrap" id="biExtra"></div>
+        <div class="flag" id="biState"></div>
       </section>
 
       <section class="card" id="occupancy">
@@ -580,6 +595,10 @@ const DEFAULTS = {
   taxFed: 21, taxMd: 8.25, taxCeil: 10, taxFloor: 1, ubitSpec: 1000,
   subSf: 2800, subRate: 85000 / 2800, subEsc: 0, cafeUtil: 30000, cafeIns: 5000, cafeOff: 10000, // Boyan Oct 8 2026: $85k sublease
   // Shared ventless kitchen (Dec 9 2026 spec). Inert while kitOn = 0, so ORIGINAL and CURRENT are unchanged.
+  // Bought-in soup & cake (Dec 10 2026, Boyan via Renewal Cafe Manager): soups (ready-to-heat) and cakes from outside suppliers,
+  // sold WITHOUT the kitchen. Used only while the shared kitchen is OFF. Volume in units/day, held constant Years 1–5.
+  // Bought-in unit cost is Boyan's own input (0 until he enters it; not the in-house $0.30 / $2.50 figures).
+  bi_soup_day: 0, bi_soup_sale: 4.95, bi_soup_cost: 0, bi_cake_day: 0, bi_cake_sale: 7.90, bi_cake_cost: 0,
   kitOn: 0, kitShare: 25, kitCookSal: 50000, kitBakerHr: 21.9, kitHelperHr: 20, kitHrs: 2080, kitBurden: 23, kitOpex: 19700, kitBuild: 112595,
   kitCookFte_y1: 1, kitCookFte_y2: 1, kitCookFte_y3: 1, kitCookFte_y4: 1, kitCookFte_y5: 1,
   kitBakerFte_y1: 0.4, kitBakerFte_y2: 0.6, kitBakerFte_y3: 0.8, kitBakerFte_y4: 1, kitBakerFte_y5: 1,
@@ -829,6 +848,7 @@ function read() {
     preset: presetOf(document.querySelector(".preset.active")?.dataset.preset)
   });
   readKit(o);
+  BI_IDS.forEach(id => { o[id] = $(id) ? (parseFloat($(id).value) || 0) : DEFAULTS[id]; });
   MENU_ITEMS.forEach(it => { ["p","c","m"].forEach(f => { const k = `mi_${it.id}_${f}`; o[k] = $(k) ? g(k) : menuItemDefaults()[k]; }); });
   CAT_IDS.forEach(id => {
     o[id + "_attach"] = g(id + "_attach");
@@ -925,6 +945,8 @@ function write(s) {
   ["baseBaristas","shiftCliff","shiftStep","wageGrowth","ingrInfl","nolLimit"].forEach(k => set(k, s[k] ?? DEFAULTS[k]));
   writePlan(s);
   writeKit(s);
+  BI_IDS.forEach(id => { if (!$(id)) return; const v = s[id] ?? DEFAULTS[id];
+    $(id).value = (id.endsWith("_cost") && !v) ? "" : v; }); // bought-in cost: empty placeholder until Boyan enters it
   setPreset(presetOf(s.preset), false);
 }
 
@@ -1204,7 +1226,7 @@ const leaseRead = L => ({ ...L, esc: L.esc / 100 }); // read()-format lease fiel
 const PRESET_NAMES = { planned: "ORIGINAL SCENARIO", landlord: "CURRENT SCENARIO", kitchen: "WITH KITCHEN" };
 const presetTitle = s => s.preset === "kitchen" ? `WITH KITCHEN — CURRENT SCENARIO + shared ventless kitchen (café pays ${+s.kitShare}%, 7,000 sf)` : s.preset === "landlord" ? "CURRENT SCENARIO — Landlord LOI as offered Nov 24, 2026 (7,000 sf)" : "ORIGINAL SCENARIO — pre-LOI plan (Nov v2, p.12)";
 const PRESET_BASE = {};
-const PRESET_SKIP = { preset: 1, menuVersion: 1 };
+const PRESET_SKIP = { preset: 1, menuVersion: 1, bi_soup_day: 1, bi_soup_sale: 1, bi_soup_cost: 1, bi_cake_day: 1, bi_cake_sale: 1, bi_cake_cost: 1 };
 function presetDiff(s) { // input keys that differ from the active preset's values (numbers compared to 1e-9)
   const b = PRESET_BASE[presetOf(s.preset)]; if (!b) return [];
   return Object.keys(b).filter(k => !PRESET_SKIP[k] && !(typeof b[k] === "number" && typeof s[k] === "number" ? Math.abs(b[k] - s[k]) < 1e-9 : b[k] === s[k]));
@@ -1241,6 +1263,56 @@ function readPlan(o) {
 function writePlan(s) {
   plIds().forEach(id => { if ($(id)) $(id).value = s[id] ?? PLANNED[id]; });
   $("pl_reserve").checked = !!(s.pl_reserve ?? PLANNED.pl_reserve);
+}
+// ---- Bought-in soup & cake (Dec 10 2026) ----
+const BI_IDS = ["bi_soup_day", "bi_soup_sale", "bi_soup_cost", "bi_cake_day", "bi_cake_sale", "bi_cake_cost"];
+// In-house replaces bought-in: while the shared kitchen is ON, the in-house soup/cake (kitchen assumptions) are used and bought-in is not counted.
+const biActive = s => !s.kitOn;
+// daily (Year 1 $) bought-in sales and product cost at the entered units/day; 0 while the kitchen is on
+function boughtInDaily(s) {
+  if (!biActive(s)) return { sale: 0, cost: 0, units: 0 };
+  let sale = 0, cost = 0, units = 0;
+  ["soup", "cake"].forEach(id => { const d = s[`bi_${id}_day`] || 0; units += d; sale += d * (s[`bi_${id}_sale`] || 0); cost += d * (s[`bi_${id}_cost`] || 0); });
+  return { sale, cost, units };
+}
+// Extra income (not in base plan): bought-in soup & cake, kept OUT of every base total (planCafeYear / pnl do not use it).
+// Kitchen ON: bought-in fields are disabled and the extra income is not counted (in-house soup & cake in the base plan replace them).
+function boughtInExtra(s) {
+  const on = !!s.kitOn, days = s.openDays, R = Math.round, rows = [];
+  for (let y = 1; y <= 5; y++) {
+    const u = 1 + (s[`pl_upl_y${y}`] || 0) / 100;
+    let sales = 0, cost = 0;
+    ["soup", "cake"].forEach(id => { const d = s[`bi_${id}_day`] || 0; sales += d * (s[`bi_${id}_sale`] || 0) * days * u; cost += d * (s[`bi_${id}_cost`] || 0) * days * (1 + s.waste); });
+    if (on) { sales = 0; cost = 0; }
+    const proc = sales * s.processing;
+    rows.push({ sales: R(sales), cost: R(cost), proc: R(proc), extra: R(sales) - R(cost) - R(proc) });
+  }
+  return { rows, total: rows.reduce((a, r) => a + r.extra, 0) };
+}
+function renderBoughtIn(s) {
+  const on = !!s.kitOn, days = s.openDays;
+  let ts = 0, tc = 0;
+  ["soup", "cake"].forEach(id => {
+    const d = s[`bi_${id}_day`] || 0, ds = d * (s[`bi_${id}_sale`] || 0), dc = d * (s[`bi_${id}_cost`] || 0);
+    ts += ds; tc += dc;
+    if ($(`bi_${id}_ds`)) { if (on) { [`bi_${id}_ds`, `bi_${id}_dc`, `bi_${id}_ct`].forEach(k => $(k).textContent = "not counted"); }
+      else { $(`bi_${id}_ds`).textContent = money2(ds); $(`bi_${id}_dc`).textContent = money2(dc); $(`bi_${id}_ct`).textContent = money2(ds - dc); } }
+  });
+  BI_IDS.forEach(id => { if ($(id)) $(id).disabled = on; });
+  const box = $("boughtIn"); if (box) box.classList.toggle("bi-off", on);
+  const st = $("biState"); if (!st) return;
+  const inh = ["soup", "cake"].map(id => `${id} ${(s[id + "_attach"] * s.customers).toFixed(1)}/day at ${money2(s[id + "_cost"])}`).join(", ");
+  st.innerHTML = on
+    ? `<strong>Shared kitchen is ON — these bought-in fields are disabled and the extra income is not counted.</strong> The in-house soup &amp; cake of the shared kitchen are in the base plan instead (in-house: ${inh}), so nothing is double-counted. Your bought-in entries are kept and apply again when the kitchen is switched off.`
+    : `<strong>Shared kitchen is OFF.</strong> Bought-in soup &amp; cake count only as <strong>extra income (not in base plan)</strong>, shown below. The base plan (Year 0 expenses, Year 0 net, Year 5 cumulative cash, 5-year donations) does not include them.`;
+  const ex = boughtInExtra(s), hdr = [1,2,3,4,5].map(y => `<th>Year ${y}${y === 3 && s.pl_upl_y3 ? "*" : ""}</th>`).join("");
+  const row = (lab, k, cls = "") => `<tr class="${cls}"><td>${lab}</td>${ex.rows.map(r => `<td data-bi="${k}">${stmtMoney(r[k])}</td>`).join("")}<td data-bi="${k}5">${k === "extra" ? stmtMoney(ex.total) : ""}</td></tr>`;
+  if ($("biExtra")) $("biExtra").innerHTML = `<table id="biExtraT"><thead><tr><th></th>${hdr}<th>5-year total</th></tr></thead><tbody>
+    ${row("Bought-in soup &amp; cake sales", "sales")}
+    ${row("Bought-in product cost (with waste allowance)", "cost")}
+    ${row("Card processing on bought-in sales", "proc")}
+    ${row("Extra income (not in base plan), before tax", "extra", "total")}
+  </tbody></table><div class="hint">Separate from the base plan: these figures are not added to Tables 1 and 2, the Summary, Year 0 net, Year 5 cumulative cash or the 5-year donations.${s.pl_upl_y3 ? ` * Year 3 includes the ${s.pl_upl_y3}% price increase.` : ""}${on ? " Shared kitchen is ON: extra income is not counted." : ""}</div>`;
 }
 function planCafeYear(s, y, mix) {
   // mix: {cust, att:{cat:attach}, add, cat, upl} (fractions)
@@ -1390,6 +1462,7 @@ function renderPlan(s) {
 function render() {
   const s = read();
   renderPlan(s);
+  renderBoughtIn(s);
   if (window.__markScen) window.__markScen(s);
   const r = pnl(s, s.customers, 1);
   const oi = otherIncome(s);
@@ -2133,6 +2206,12 @@ render();
       if (!KIT_PENDING) { const kk = localStorage.getItem(KEY_KIT); if (kk) KIT_PENDING = JSON.parse(kk); } /* a later reload: the saved kitchen scenario is still available to the WITH KITCHEN button */
     } catch (e) {}
     if (raw) { const st = JSON.parse(raw); const mig = !localStorage.getItem(SC) && st.preset !== "kitchen" && migrateSoupCake(st); /* WITH KITCHEN saves keep soup/cake 0.0625 and the in-house costs */ write(st); render(); if (mig || st.menuVersion !== MENU_VERSION || st.menuRollup === undefined) save(); }
+    else if (KIT_PENDING) {
+      /* Dec 10 2026: a saved kitchen scenario is set aside, so the page opens on CURRENT. The bought-in soup & cake entries are
+         independent of the kitchen, so carry them over from that saved scenario instead of losing them. */
+      const bi = {}; BI_IDS.forEach(k => { if (typeof KIT_PENDING[k] === "number") bi[k] = KIT_PENDING[k]; });
+      if (Object.keys(bi).length) { const c = read(); write({ ...c, ...bi }); render(); } /* write(c) carries c.preset */
+    }
     else if (!localStorage.getItem(DONE)) {
       const old = localStorage.getItem(OLD);
       if (old) { write(JSON.parse(old)); render(); save(); }
