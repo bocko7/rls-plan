@@ -286,7 +286,7 @@ details.panel li { margin-bottom:6px; }
         </div>
         <div class="toggle-row">
           <input type="checkbox" id="useChurch" />
-          <label for="useChurch" style="flex-direction:row;gap:8px;align-items:center"><strong>Include church facility support</strong> <span class="hint">(ministry arm; on in both presets)</span></label>
+          <label for="useChurch" style="flex-direction:row;gap:8px;align-items:center"><strong>Include church facility support</strong> <span class="hint">(ministry arm; on in all presets)</span></label>
         </div>
         <div class="flag"><strong>Conflict flagged:</strong> Older sheets use Sunday $6,000×12=$72k. This model uses Boyan’s $6,500×10=$65k.</div>
       </section>
@@ -306,6 +306,26 @@ details.panel li { margin-bottom:6px; }
         <div class="toggle-row">
           <input type="checkbox" id="includeAdmin" checked />
           <label for="includeAdmin" style="flex-direction:row;gap:8px;align-items:center"><strong>Include admin in café payroll</strong></label>
+        </div>
+        <div class="kitbox" id="kitBox" style="margin-top:16px;padding-top:12px;border-top:2px solid var(--line)">
+          <h3 style="margin:0 0 4px;font-size:1rem">Shared ventless kitchen <span class="hint">(WITH KITCHEN preset; off in ORIGINAL and CURRENT)</span></h3>
+          <div class="hint" style="margin-bottom:8px">One shared UL 710B ventless production kitchen (no Type I hood) making the daycare’s meals and the café’s soups, cakes and baked goods. The café bears its share (%) of the kitchen’s staff and opex every year and of the build-out in Year 0. All dollar figures are planning estimates, not quotes or a bid.</div>
+          <div class="toggle-row">
+            <input type="checkbox" id="kitOn" />
+            <label for="kitOn" style="flex-direction:row;gap:8px;align-items:center"><strong>Include shared kitchen costs in the café</strong></label>
+          </div>
+          <div class="fields">
+            <label><strong>Café share of kitchen %</strong><input type="number" id="kitShare" step="1" min="0" max="100" /><span class="hint">WITH KITCHEN: 25% café / 75% daycare</span></label>
+            <label><strong>Lead cook $/yr (1.0 FTE)</strong><input type="number" id="kitCookSal" step="500" min="0" /></label>
+            <label><strong>Baker / soup maker $/hr</strong><input type="number" id="kitBakerHr" step="0.1" min="0" /></label>
+            <label><strong>Helper $/hr</strong><input type="number" id="kitHelperHr" step="0.1" min="0" /></label>
+            <label><strong>Hours per FTE / yr</strong><input type="number" id="kitHrs" step="10" min="0" /></label>
+            <label><strong>Kitchen payroll burden %</strong><input type="number" id="kitBurden" step="0.5" min="0" /></label>
+            <label><strong>Kitchen opex $/yr (100%, Year 1 $)</strong><input type="number" id="kitOpex" step="100" min="0" /><span class="hint">grows with opex inflation</span></label>
+            <label><strong>Kitchen build-out $ (100%)</strong><input type="number" id="kitBuild" step="1000" min="0" /><span class="hint">Year 0 use of funds; not depreciated in this statement</span></label>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Kitchen FTE (100% of kitchen)</th><th>Year 1</th><th>Year 2</th><th>Year 3</th><th>Year 4</th><th>Year 5</th></tr></thead><tbody id="kitFteBody"></tbody></table></div>
+          <div class="hint">Wages = FTE × rate (cook $/yr; baker and helper $/hr × hours per FTE), × (1 + burden), +3%/yr (café wage growth) from Year 2, × the café share. Added to café payroll; kitchen opex is added to café overhead.</div>
         </div>
       </section>
 
@@ -355,6 +375,10 @@ details.panel li { margin-bottom:6px; }
       <h3>CURRENT SCENARIO (default) — Landlord LOI as offered Nov 24, 2026 (7,000 sf)</h3>
       <p>The ORIGINAL SCENARIO with only the lease changed to the landlord’s Nov 24, 2026 Landlord Response terms, applied to our 7,000 sf only: $20.00 base +3%/yr, NNN $6.00, base rent 50% abated for 24 months, TI $20.00/sf ($140,000) less the 1% oversight fee ($3,500) = $136,500, 2 months’ deposit + 1 month prepaid at signing, rent commencement at the earlier of 12 months or opening (Year 0 = the 12 rent-free months), an 11-year term plus a 5-year option, windows at tenant’s cost and HVAC as-is (no dollar amount in the model). The remaining 6,241 sf is to be subleased to an outside entity at the same terms and is excluded (no rent, NNN, TI, deposit, or income). The Nov 24 LOI allows Tenant to sublease all or part of the Premises with Landlord’s prior written consent, not to be unreasonably withheld, conditioned or delayed; conditions to be set forth in the Lease.</p>
     </div>
+    <div class="preset" data-preset="kitchen" id="presetKit">
+      <h3>WITH KITCHEN — CURRENT SCENARIO + shared ventless kitchen (café pays 25%)</h3>
+      <p>The CURRENT SCENARIO (same 7,000 sf lease terms) plus one shared UL 710B ventless production kitchen staffed by a lead cook, a baker and a helper (shared 75% daycare / 25% café). The café’s in-house cost per pastry, sandwich, quiche, soup and cake is updated, soup and cake sell about 10 a day each, and the café bears 25% of the kitchen’s staff, opex and Year 0 build-out ($112,595 &times; 25%). All figures are planning estimates (Dec 9, 2026).</p>
+</div>
   </div>
       <section class="card" id="results">
         <h2>Results — live P&amp;L <span id="scenarioLabel">Break-even mode</span></h2>
@@ -555,6 +579,11 @@ const DEFAULTS = {
   quiY2: 0.10, quiY3: 0.10, quiY4: 0.11, quiY5: 0.13,
   taxFed: 21, taxMd: 8.25, taxCeil: 10, taxFloor: 1, ubitSpec: 1000,
   subSf: 2800, subRate: 85000 / 2800, subEsc: 0, cafeUtil: 30000, cafeIns: 5000, cafeOff: 10000, // Boyan Oct 8 2026: $85k sublease
+  // Shared ventless kitchen (Dec 9 2026 spec). Inert while kitOn = 0, so ORIGINAL and CURRENT are unchanged.
+  kitOn: 0, kitShare: 25, kitCookSal: 50000, kitBakerHr: 21.9, kitHelperHr: 20, kitHrs: 2080, kitBurden: 23, kitOpex: 19700, kitBuild: 112595,
+  kitCookFte_y1: 1, kitCookFte_y2: 1, kitCookFte_y3: 1, kitCookFte_y4: 1, kitCookFte_y5: 1,
+  kitBakerFte_y1: 0.4, kitBakerFte_y2: 0.6, kitBakerFte_y3: 0.8, kitBakerFte_y4: 1, kitBakerFte_y5: 1,
+  kitHelperFte_y1: 0.5, kitHelperFte_y2: 1, kitHelperFte_y3: 1, kitHelperFte_y4: 1, kitHelperFte_y5: 1,
   preset: "planned"
 };
 // menuRollup (Boyan 2026-10-27): OFF by default = categories use the planned Sale $ / Cost $ above (LOCKED_MENU / DEFAULTS);
@@ -739,6 +768,32 @@ function cafeMath(customers, cats, openDays, waste, year, ingrInflPct) {
   return { lines, dailySales, dailyCogs, ticket, unitCogs, annualSales, annualCogs };
 }
 
+// ---- Shared ventless kitchen fields (Dec 9 2026 WITH KITCHEN spec) ----
+const KIT_SCALAR = ["kitShare", "kitCookSal", "kitBakerHr", "kitHelperHr", "kitHrs", "kitBurden", "kitOpex", "kitBuild"];
+const KIT_FTE = ["kitCookFte", "kitBakerFte", "kitHelperFte"];
+function kitIds() { const a = [...KIT_SCALAR]; KIT_FTE.forEach(k => { for (let y = 1; y <= 5; y++) a.push(`${k}_y${y}`); }); return a; }
+function buildKitInputs() {
+  const lab = { kitCookFte: "Lead cook FTE", kitBakerFte: "Baker / soup maker FTE", kitHelperFte: "Helper FTE" };
+  $("kitFteBody").innerHTML = KIT_FTE.map(k => `<tr><td>${lab[k]}</td>${[1,2,3,4,5].map(y => `<td><input type="number" id="${k}_y${y}" step="0.1" min="0" /></td>`).join("")}</tr>`).join("");
+}
+function readKit(o) {
+  kitIds().forEach(id => { o[id] = parseFloat($(id).value) || 0; });
+  o.kitOn = $("kitOn").checked ? 1 : 0;
+  return o;
+}
+function writeKit(s) {
+  kitIds().forEach(id => { if ($(id)) $(id).value = s[id] ?? DEFAULTS[id]; });
+  $("kitOn").checked = !!(s.kitOn ?? 0);
+}
+// kitchen cost borne by the café (0 when kitOn = 0): payroll and opex per year, build-out in Year 0
+function kitWages(s, y) { const i = "_y" + y; return (s.kitShare / 100) * (s["kitCookFte" + i] * s.kitCookSal + s["kitBakerFte" + i] * s.kitBakerHr * s.kitHrs + s["kitHelperFte" + i] * s.kitHelperHr * s.kitHrs); }
+function kitPay(s, y) { return s.kitOn ? kitWages(s, y) * (1 + s.kitBurden / 100) * Math.pow(1 + s.wageGrowth / 100, y - 1) : 0; }
+function kitOx(s, y) { return s.kitOn ? (s.kitShare / 100) * s.kitOpex * Math.pow(1 + s.oxInfl, y - 1) : 0; }
+function kitBuildCost(s) { return s.kitOn ? (s.kitShare / 100) * s.kitBuild : 0; }
+const PRESET_LIST = ["planned", "landlord", "kitchen"];
+const presetOf = p => PRESET_LIST.includes(p) ? p : "planned";   // anything unknown is ORIGINAL SCENARIO, as before
+const isLLp = p => p === "landlord" || p === "kitchen";          // both CURRENT-lease presets use the landlord Nov 24 lease behaviour
+
 function read() {
   const g = id => parseFloat($(id).value) || 0;
   const o = readPlan({});
@@ -771,8 +826,9 @@ function read() {
     ubitSpec: g("ubitSpec"),
     subSf: g("subSf"), subRate: g("subRate"), subEsc: g("subEsc")/100,
     cafeUtil: g("cafeUtil"), cafeIns: g("cafeIns"), cafeOff: g("cafeOff"),
-    preset: document.querySelector(".preset.active")?.dataset.preset === "landlord" ? "landlord" : "planned"
+    preset: presetOf(document.querySelector(".preset.active")?.dataset.preset)
   });
+  readKit(o);
   MENU_ITEMS.forEach(it => { ["p","c","m"].forEach(f => { const k = `mi_${it.id}_${f}`; o[k] = $(k) ? g(k) : menuItemDefaults()[k]; }); });
   CAT_IDS.forEach(id => {
     o[id + "_attach"] = g(id + "_attach");
@@ -868,7 +924,8 @@ function write(s) {
   set("quiY2", s.quiY2 ?? 0.10); set("quiY3", s.quiY3 ?? 0.10); set("quiY4", s.quiY4 ?? 0.11); set("quiY5", s.quiY5 ?? 0.13);
   ["baseBaristas","shiftCliff","shiftStep","wageGrowth","ingrInfl","nolLimit"].forEach(k => set(k, s[k] ?? DEFAULTS[k]));
   writePlan(s);
-  setPreset(s.preset === "landlord" ? "landlord" : "planned", false);
+  writeKit(s);
+  setPreset(presetOf(s.preset), false);
 }
 
 function onShift(cust, s) {
@@ -936,10 +993,11 @@ function pnl(s, cust, year) {
   const proc = cafe * s.processing;
   const ox = opexY(s, year);
   const occ = occY(s, year);
-  const expense = cogs + proc + p.total + ox + occ;
+  const kp = kitPay(s, year), ko = kitOx(s, year); // shared kitchen (café share): staff joins payroll, opex is its own line; 0 unless kitOn
+  const expense = cogs + proc + (p.total + kp) + ko + ox + occ;
   const income = cafe + oi.total;
   return {
-    cafe, other: oi.total, oi, income, cogs, proc, pay: p.total, ox, occ, expense,
+    cafe, other: oi.total, oi, income, cogs, proc, pay: p.total + kp, kitPay: kp, kitOx: ko, ox, occ, expense,
     surplus: income - expense, onShift: p.onShift, days: p.days, cm
   };
 }
@@ -1044,7 +1102,7 @@ function cafeSub(s, cust, year) {
   const infl = Math.pow(1 + s.oxInfl, year - 1);
   const rent = s.subSf * s.subRate * Math.pow(1 + s.subEsc, year - 1);
   const util = s.cafeUtil * infl, ins = s.cafeIns * infl, off = s.cafeOff, pos = s.oxPos * infl;
-  const P = r.cafe - r.cogs - r.pay - r.proc - rent - util - ins - off - pos;
+  const P = r.cafe - r.cogs - r.pay - r.proc - rent - util - ins - off - pos - r.kitOx; // r.pay already includes the kitchen staff share
   const lsOpex = r.ox - (s.oxUtil + s.oxIns + s.oxPos) * infl;   // Life Space keeps all other model opex lines
   const lsNet = r.other - r.occ - lsOpex;
   return { r, rent, util, ins, off, pos, P, lsNet };
@@ -1059,7 +1117,7 @@ function cafeTaxYear(s, cust, year, nolAvail) {
   // Oct 7 comparison: sq-ft at-cost allocation, no NOL
   const r = x.r;
   const share = (s.cafeSf + s.ministrySf) > 0 ? s.cafeSf / (s.cafeSf + s.ministrySf) : 0;
-  const P7 = r.cafe - r.cogs - r.proc - r.pay - share * (r.ox + r.occ);
+  const P7 = r.cafe - r.cogs - r.proc - r.pay - r.kitOx - share * (r.ox + r.occ);
   const b7 = corpTax(s, P7, 0);
   const { fed, md } = taxParams(s);
   const aTax = P7 <= 0 ? 0 : (() => { const st = md * Math.max(0, P7 - s.ubitSpec); return st + fed * Math.max(0, P7 - st - s.ubitSpec); })();
@@ -1128,12 +1186,27 @@ const LEASE_DEFAULT = { rsf: 7000, baseRent: 20, nnn: 5.6, esc: 3, abatePct: 0, 
 const LEASE_LL = { rsf: 7000, baseRent: 20, nnn: 6, esc: 3, abatePct: 50, abateMonths: 24, depMonths: 2, prepayMonths: 1,
   ti: 7000 * 20 - Math.round(0.01 * 7000 * 50) }; // Scenario 2 (Nov 24, 2026 LOI on 7,000 sf only): TI $140,000 ($20.00/sf) less 1% oversight fee on the $350,000 build-out hard cost ($3,500) = $136,500. Remaining 6,241 sf is to be subleased to an outside entity at the same terms and is excluded (no rent, NNN, TI, deposit, or income). LOI allows subleasing all or part with Landlord consent (not to be unreasonably withheld); conditions to be set in the Lease.
 const PLANNED_LL = { ...PLANNED, ...LEASE_LL, preset: "landlord" };
+// WITH KITCHEN (Dec 9 2026 spec, Boyan pt181u): CURRENT SCENARIO + one shared ventless kitchen; the café bears 25% (daycare 75%). All values are estimates.
+const KITCHEN_DELTAS = {
+  pastry_cost: 0.8, sandwich_cost: 2.0, quiche_cost: 1.9, soup_cost: 0.99, cake_cost: 1.8,                          // in-house ingredient cost per unit
+  pastry_costFixed: 0.8, sandwich_costFixed: 2.0, quiche_costFixed: 1.9, soup_costFixed: 0.99, cake_costFixed: 1.8, // planned values kept while the menu roll-up is ON
+  soup_attach: 0.0625, cake_attach: 0.0625,                                                                         // 10 units/day each at 160 customers
+  pl_soup_y1: 0.0625, pl_soup_y2: 0.0625, pl_soup_y3: 0.0625, pl_soup_y4: 0.0625, pl_soup_y5: 0.0625,
+  pl_cake_y1: 0.0625, pl_cake_y2: 0.0625, pl_cake_y3: 0.0625, pl_cake_y4: 0.0625, pl_cake_y5: 0.0625,
+  kitOn: 1, kitShare: 25, kitCookSal: 50000, kitBakerHr: 21.9, kitHelperHr: 20, kitHrs: 2080, kitBurden: 23, kitOpex: 19700, kitBuild: 112595,
+  kitCookFte_y1: 1, kitCookFte_y2: 1, kitCookFte_y3: 1, kitCookFte_y4: 1, kitCookFte_y5: 1,
+  kitBakerFte_y1: 0.4, kitBakerFte_y2: 0.6, kitBakerFte_y3: 0.8, kitBakerFte_y4: 1, kitBakerFte_y5: 1,
+  kitHelperFte_y1: 0.5, kitHelperFte_y2: 1, kitHelperFte_y3: 1, kitHelperFte_y4: 1, kitHelperFte_y5: 1
+};
+const PLANNED_KIT = { ...PLANNED_LL, ...KITCHEN_DELTAS, preset: "kitchen" };
+const PRESET_VALUES = { planned: PLANNED, landlord: PLANNED_LL, kitchen: PLANNED_KIT };
 const leaseRead = L => ({ ...L, esc: L.esc / 100 }); // read()-format lease fields
-const PRESET_NAMES = { planned: "ORIGINAL SCENARIO", landlord: "CURRENT SCENARIO" };
+const PRESET_NAMES = { planned: "ORIGINAL SCENARIO", landlord: "CURRENT SCENARIO", kitchen: "WITH KITCHEN" };
+const presetTitle = s => s.preset === "kitchen" ? `WITH KITCHEN — CURRENT SCENARIO + shared ventless kitchen (café pays ${+s.kitShare}%, 7,000 sf)` : s.preset === "landlord" ? "CURRENT SCENARIO — Landlord LOI as offered Nov 24, 2026 (7,000 sf)" : "ORIGINAL SCENARIO — pre-LOI plan (Nov v2, p.12)";
 const PRESET_BASE = {};
 const PRESET_SKIP = { preset: 1, menuVersion: 1 };
 function presetDiff(s) { // input keys that differ from the active preset's values (numbers compared to 1e-9)
-  const b = PRESET_BASE[s.preset === "landlord" ? "landlord" : "planned"]; if (!b) return [];
+  const b = PRESET_BASE[presetOf(s.preset)]; if (!b) return [];
   return Object.keys(b).filter(k => !PRESET_SKIP[k] && !(typeof b[k] === "number" && typeof s[k] === "number" ? Math.abs(b[k] - s[k]) < 1e-9 : b[k] === s[k]));
 }
 // Statement targets (Nov v2 summary = Founding Partner Proposal p.12) for the on-screen check
@@ -1148,6 +1221,12 @@ const PLAN_TARGETS = {
 const PLAN_TARGETS_LL = { ...PLAN_TARGETS, fund: 611500,
   net: [98472, 89710, 131663, 126814, 234548, 225336],
   cum: [98472, 188182, 319845, 446659, 681207, 906543] };
+// WITH KITCHEN check targets (Dec 9 2026 spec §4d / verification/out_cafe_KIT25.json, café share 25%); the base-scenario comparison line is not targeted
+const PLAN_TARGETS_KIT = { ...PLAN_TARGETS_LL, base: null,
+  rev: [525414, 649217, 884157, 1133833, 1145669], P: [27305, 101043, 209149, 363309, 358988],
+  tax: [6889, 25491, 52765, 91656, 90566], at: [20416, 75552, 156384, 271652, 268422],
+  net: [70323, 91583, 130870, 133132, 241736, 231641],
+  cum: [70323, 161906, 292776, 425908, 667644, 899285] };
 const PL_SCALAR = ["pl_addP", "pl_addC", "pl_catC", "pl_catL", "pl_buildSf", "pl_buildRate", "pl_arch", "pl_furn", "pl_wc", "pl_sign"];
 function plIds() { const a = [...PL_SCALAR]; PL_ROWS.forEach(([k]) => { for (let y = 1; y <= 5; y++) a.push(`pl_${k}_y${y}`); }); return a; }
 function buildPlanInputs() {
@@ -1173,11 +1252,11 @@ function planCafeYear(s, y, mix) {
   const csal = msal + asal, csal0 = csal / u;
   const ksal = mix.cat * csal, rev = csal + ksal;
   const cogs = costPc * n * (1 + s.waste) + mix.add * s.pl_addP * (s.pl_addC / 100) * n + mix.cat * csal0 * (s.pl_catC / 100);
-  const pay = payroll(s, mix.cust, y).total + (s.pl_catL / 100) * ksal;
+  const pay = payroll(s, mix.cust, y).total + (s.pl_catL / 100) * ksal + kitPay(s, y);
   const infl = Math.pow(1 + s.oxInfl, y - 1);
   const rent = s.subSf * s.subRate * Math.pow(1 + s.subEsc, y - 1);
-  const oth = rev * s.processing + rent + s.cafeUtil * infl + s.cafeIns * infl + s.cafeOff + s.oxPos * infl;
-  return { cust: mix.cust, ticket: csal / n, rev, cogs, pay, oth, rent, P: rev - cogs - pay - oth };
+  const oth = rev * s.processing + rent + s.cafeUtil * infl + s.cafeIns * infl + s.cafeOff + s.oxPos * infl + kitOx(s, y);
+  return { cust: mix.cust, ticket: csal / n, rev, cogs, pay, oth, rent, kitPay: kitPay(s, y), kitOx: kitOx(s, y), P: rev - cogs - pay - oth };
 }
 function planMix(s, y) {
   const att = {}; CAT_IDS.forEach(id => { att[id] = s[`pl_${id}_y${y}`]; });
@@ -1209,10 +1288,11 @@ function planModel(s) {
     fund: s.fundraise, seed: s.churchSeed, ti: s.ti, don: s.donY0 || 0,
     build: R(s.pl_buildSf * s.pl_buildRate), arch: s.pl_arch, furn: s.pl_furn, sign: s.pl_sign, equip: s.equip, pos: s.pos, wc: s.pl_wc,
     reserve: s.pl_reserve ? s.opReserve : 0,
-    dep: R(leaseMonthBase(s) * (s.depMonths || 0)), prepay: R(leaseMonthBase(s) * (s.prepayMonths || 0))
+    dep: R(leaseMonthBase(s) * (s.depMonths || 0)), prepay: R(leaseMonthBase(s) * (s.prepayMonths || 0)),
+    kit: R(kitBuildCost(s)) // shared-kitchen build-out, café share (Year 0 use of funds; no depreciation in this statement)
   };
   y0.inc = y0.fund + y0.seed + y0.ti + y0.don;
-  y0.exp = y0.build + y0.arch + y0.furn + y0.sign + y0.equip + y0.pos + y0.wc + y0.reserve + y0.dep + y0.prepay;
+  y0.exp = y0.build + y0.arch + y0.furn + y0.sign + y0.equip + y0.pos + y0.wc + y0.reserve + y0.dep + y0.prepay + y0.kit;
   y0.net = y0.inc - y0.exp;
   let cum = y0.net; const cumA = [cum]; ls.forEach(l => { cum += l.net; cumA.push(cum); });
   return { cafe, base, ls, y0, cum: cumA };
@@ -1247,6 +1327,7 @@ function renderPlan(s) {
     ${r5("Average customers per day", m.cafe.map(c => c.cust), v => String(v), "", "cust")}
     ${r5("Average ticket per customer", m.cafe.map(c => c.ticket), ticket2, "", "ticket")}
     ${r5("Revenue (incl. catering)", m.cafe.map(c => c.rev), stmtMoney, "", "rev")}
+    ${s.kitOn ? r5(`Shared-kitchen staff, café ${+s.kitShare}% (in pre-tax profit)`, m.cafe.map(c => c.kitPay), stmtMoney, "", "kitPay") + r5(`Shared-kitchen opex, café ${+s.kitShare}% (in pre-tax profit)`, m.cafe.map(c => c.kitOx), stmtMoney, "", "kitOx") : ""}
     ${r5("Pre-tax profit", m.cafe.map(c => c.P), stmtMoney, "", "P")}
     ${r5("Income tax (federal + MD)", m.cafe.map(c => c.taxR), stmtMoney, "", "tax")}
     ${r5("After-tax profit = donation to Life Space", m.cafe.map(c => c.atR), stmtMoney, "total", "at")}
@@ -1279,9 +1360,10 @@ function renderPlan(s) {
     ${r6("Café point of sale (POS / network / security)", y.pos, N5)}
     ${r6("Café opening working capital", y.wc, N5)}
     ${y.reserve ? r6("Operating reserve", y.reserve, N5) : ""}
+    ${y.kit ? r6(`Shared kitchen build-out (café share, ${+s.kitShare}% of ${stmtMoney(s.kitBuild)})`, y.kit, N5, "", "kit") : ""}
     ${y.dep ? r6(`Lease security deposit (${s.depMonths} mo base rent, refundable at lease end)`, y.dep, N5, "", "dep") : ""}
     ${y.prepay ? r6(`Rent prepaid at signing (${s.prepayMonths} mo, credited in Year 1)`, y.prepay, N5, "", "prepay") : ""}
-    ${r6(`Master lease (${s.rsf.toLocaleString("en-US")} sf, base + NNN${s.preset === "landlord" ? "; rent starts Year 1" : ""}${s.abatePct && s.abateMonths ? `; base ${s.abatePct}% abated ${s.abateMonths} mo` : ""}${y.prepay ? "; Y1 net of prepaid rent" : ""})`, null, L("lease"), "", "lease")}
+    ${r6(`Master lease (${s.rsf.toLocaleString("en-US")} sf, base + NNN${isLLp(s.preset) ? "; rent starts Year 1" : ""}${s.abatePct && s.abateMonths ? `; base ${s.abatePct}% abated ${s.abateMonths} mo` : ""}${y.prepay ? "; Y1 net of prepaid rent" : ""})`, null, L("lease"), "", "lease")}
     ${r6("Utilities &amp; insurance (paid by café)", null, m.ls.map(() => 0))}
     ${r6("Church office / admin", null, L("office"), "", "office")}
     ${r6("Building upkeep (cleaning, repairs)", null, L("upkeep"), "", "upkeep")}
@@ -1289,16 +1371,17 @@ function renderPlan(s) {
     ${r6("Total expenses", y.exp, L("exp"), "total", "exp")}
     ${r6("Net surplus / (deficit)", y.net, L("net"), "surplus", "net")}
     ${r6("Cumulative cash", m.cum[0], m.cum.slice(1), "total", "cum")}
-  </tbody></table>${s.preset === "landlord" ? `<div class="hint">CURRENT SCENARIO: rent starts in Year 1 (LOI: the earlier of 12 months after lease commencement or opening); Year 0 has no rent or NNN. The $${s.nnn.toFixed(2)}/sf NNN is the landlord’s estimate (no cap). The landlord’s 1% oversight fee is applied to the build-out hard cost (1% × ${stmtMoney(Math.round(s.pl_buildSf * s.pl_buildRate))} = ${stmtMoney(Math.round(0.01 * s.pl_buildSf * s.pl_buildRate))}), so the TI allowance is ${stmtMoney(s.rsf * 20)} − ${stmtMoney(Math.round(0.01 * s.pl_buildSf * s.pl_buildRate))} = ${stmtMoney(s.ti)}.</div>` : ""}`;
+  </tbody></table>${isLLp(s.preset) ? `<div class="hint">${s.preset === "kitchen" ? "WITH KITCHEN (CURRENT SCENARIO lease)" : "CURRENT SCENARIO"}: rent starts in Year 1 (LOI: the earlier of 12 months after lease commencement or opening); Year 0 has no rent or NNN. The $${s.nnn.toFixed(2)}/sf NNN is the landlord’s estimate (no cap). The landlord’s 1% oversight fee is applied to the build-out hard cost (1% × ${stmtMoney(Math.round(s.pl_buildSf * s.pl_buildRate))} = ${stmtMoney(Math.round(0.01 * s.pl_buildSf * s.pl_buildRate))}), so the TI allowance is ${stmtMoney(s.rsf * 20)} − ${stmtMoney(Math.round(0.01 * s.pl_buildSf * s.pl_buildRate))} = ${stmtMoney(s.ti)}.${s.kitOn ? ` Shared ventless kitchen: the café bears ${+s.kitShare}% of the kitchen’s staff (in café payroll) and opex (in café overhead), both inside pre-tax profit, and ${+s.kitShare}% of the ${stmtMoney(s.kitBuild)} build-out in Year 0. The build-out is not depreciated in this statement. Estimates, not a bid; UL 710B approval, a licensee agreement and a kitchen bid are still needed.` : ""}</div>` : ""}`;
   // on-screen reconciliation vs the v2 statement
   const R = Math.round, chk = [];
-  const isLL = s.preset === "landlord", T = isLL ? PLAN_TARGETS_LL : PLAN_TARGETS;
-  m.cafe.forEach((c, i) => { if (R(c.rev) !== T.rev[i] || R(c.P) !== T.P[i] || c.taxR !== T.tax[i] || c.atR !== T.at[i] || R(m.base[i].at) !== T.base[i]) chk.push("Y" + (i + 1)); });
+  const isLL = isLLp(s.preset), isKit = s.preset === "kitchen", T = isKit ? PLAN_TARGETS_KIT : isLL ? PLAN_TARGETS_LL : PLAN_TARGETS;
+  m.cafe.forEach((c, i) => { if (R(c.rev) !== T.rev[i] || R(c.P) !== T.P[i] || c.taxR !== T.tax[i] || c.atR !== T.at[i] || (T.base && R(m.base[i].at) !== T.base[i])) chk.push("Y" + (i + 1)); });
   if (R(y.inc) !== T.fund) chk.push("Y0 funding");
   [y.net, ...L("net")].forEach((v, i) => { if (R(v) !== T.net[i] || R(m.cum[i]) !== T.cum[i]) chk.push("LS Y" + i); });
-  $("planTitle").textContent = isLL ? "CURRENT SCENARIO — Landlord LOI as offered Nov 24, 2026 (7,000 sf): Five-Year Financial Summary" : "ORIGINAL SCENARIO — pre-LOI plan (Nov v2, p.12): Five-Year Financial Summary";
-  document.querySelectorAll(".scen-btn").forEach(b => b.classList.toggle("active", b.dataset.scen === (isLL ? "landlord" : s.preset === "planned" ? "planned" : "")));
+  $("planTitle").textContent = presetTitle(s) + ": Five-Year Financial Summary";
+  document.querySelectorAll(".scen-btn").forEach(b => b.classList.toggle("active", b.dataset.scen === presetOf(s.preset)));
   renderCompare(s);
+  if (isKit) { $("planStatus").textContent = (chk.length ? `differs from the WITH KITCHEN spec (${chk.join(", ")})` : "✓ matches the WITH KITCHEN spec (CURRENT SCENARIO + shared ventless kitchen, café 25%, Dec 9, 2026)") + ` · 5-year after-tax donations ${stmtMoney(m.cafe.reduce((a, c) => a + c.atR, 0))} · Year 5 cumulative cash ${stmtMoney(m.cum[5])} vs CURRENT SCENARIO ${stmtMoney(PLAN_TARGETS_LL.cum[5])}`; window.__plan = m; return; }
   if (isLL) { $("planStatus").textContent = (chk.length ? `differs from the CURRENT SCENARIO summary (${chk.join(", ")})` : "✓ matches the CURRENT SCENARIO summary (Five-Year Projection, landlord Nov 24, 2026 terms, 7,000 sf)") + ` · Year 5 cumulative cash ${stmtMoney(m.cum[5])} vs ORIGINAL SCENARIO ${stmtMoney(PLAN_TARGETS.cum[5])}`; window.__plan = m; return; }
   $("planStatus").textContent = chk.length ? `differs from the ORIGINAL SCENARIO summary (${chk.join(", ")}) — ${s.menuRollup ? "v2 used the locked category menu; this uses menu v2 item averages + soup & cake" : "planned category prices; soup and cake at the units/day entered"}` : "✓ matches the ORIGINAL SCENARIO summary (Founding Partner Proposal p.12)";
   window.__plan = m;
@@ -1336,7 +1419,9 @@ function render() {
       <tr class="total"><td>Total income</td><td>${money(r.income)}</td></tr>
       <tr><td>Café COGS (with waste)</td><td>${money(r.cogs)}</td></tr>
       <tr><td>Card processing</td><td>${money(r.proc)}</td></tr>
-      <tr><td>Café payroll</td><td>${money(r.pay)}</td></tr>
+      <tr><td>Café payroll${s.kitOn ? " (incl. shared-kitchen staff)" : ""}</td><td>${money(r.pay)}</td></tr>${s.kitOn ? `
+      <tr><td>&nbsp;&nbsp;of which shared-kitchen staff (café ${+s.kitShare}%)</td><td>${money(r.kitPay)}</td></tr>
+      <tr><td>Shared-kitchen opex (café ${+s.kitShare}%)</td><td>${money(r.kitOx)}</td></tr>` : ""}
       <tr><td>Shared opex BASE</td><td>${money(r.ox)}</td></tr>
       <tr><td>Occupancy</td><td>${money(r.occ)}</td></tr>
       <tr class="total"><td>Total expense</td><td>${money(r.expense)}</td></tr>
@@ -1413,7 +1498,7 @@ function render() {
   const y0c = planModel(s).y0;
   $("capTable").innerHTML = `<table>
     <tr><td>Sources (fundraising + seed + TI + Y0 donations)</td><td>${money(y0c.inc)}</td></tr>
-    <tr><td>Uses (build-out ${money(y0c.build)} + architecture, furniture, permits/signage, equipment, POS, working capital${y0c.dep || y0c.prepay ? " + lease deposit/prepaid rent" : ""}${y0c.reserve ? " + reserve" : ""})</td><td>${money(y0c.exp)}</td></tr>
+    <tr><td>Uses (build-out ${money(y0c.build)} + architecture, furniture, permits/signage, equipment, POS, working capital${y0c.dep || y0c.prepay ? " + lease deposit/prepaid rent" : ""}${y0c.reserve ? " + reserve" : ""}${y0c.kit ? " + shared-kitchen build-out (café share)" : ""})</td><td>${money(y0c.exp)}</td></tr>
     <tr class="total"><td>Year 0 surplus (+ = carried into Year 1)</td><td>${money(y0c.net)}</td></tr>
   </table>
   <footer class="note">TI is reimbursement-after-spend (timing risk). Same Year 0 figures as the planned statement.</footer>`;
@@ -1421,9 +1506,9 @@ function render() {
 }
 
 function setPreset(name, applyValues) {
-  if (name !== "landlord") name = "planned"; // two presets: ORIGINAL SCENARIO = planned (p.12), CURRENT SCENARIO = landlord Nov 24, 2026 terms on 7,000 sf (default)
+  name = presetOf(name); // three presets: ORIGINAL SCENARIO = planned (p.12), CURRENT SCENARIO = landlord Nov 24, 2026 terms on 7,000 sf (default), WITH KITCHEN = CURRENT + shared ventless kitchen
   document.querySelectorAll(".preset").forEach(el => el.classList.toggle("active", el.dataset.preset === name));
-  if (applyValues) { write(name === "landlord" ? { ...PLANNED_LL } : { ...PLANNED }); return; }
+  if (applyValues) { write({ ...PRESET_VALUES[name] }); return; }
   render();
 }
 
@@ -1434,6 +1519,7 @@ function bind() {
   });
   $("presetPlan").addEventListener("click", () => setPreset("planned", true));
   $("presetLL").addEventListener("click", () => setPreset("landlord", true));
+  $("presetKit").addEventListener("click", () => setPreset("kitchen", true));
   document.querySelectorAll(".scen-btn").forEach(b => b.addEventListener("click", () => setPreset(b.dataset.scen, true)));
   $("btnPlanned").addEventListener("click", () => { write({ ...PLANNED_LL }); render(); }); // Nov 25 2026: CURRENT SCENARIO is the default
   $("btnSave").addEventListener("click", () => {
@@ -1472,6 +1558,7 @@ function bind() {
       ["Total income", Math.round(r.income)],
       ["Processing", Math.round(r.proc)],
       ["Payroll", Math.round(r.pay)],
+      ...(s.kitOn ? [["of which shared-kitchen staff (café share)", Math.round(r.kitPay)], ["Shared-kitchen opex (café share)", Math.round(r.kitOx)]] : []),
       ["Opex", Math.round(r.ox)],
       ["Occupancy", Math.round(r.occ)],
       ["Surplus", Math.round(r.surplus)],
@@ -1499,11 +1586,13 @@ function bind() {
 
 buildMenuInputs();
 buildPlanInputs();
+buildKitInputs();
 /* Preset buttons (Boyan, Nov 25 2026): ORIGINAL SCENARIO = pre-LOI plan (Nov v2 / proposal p.12, PLANNED);
    CURRENT SCENARIO = landlord Nov 24, 2026 LOI on 7,000 sf only (PLANNED_LL) and the default on page load.
    PRESET_BASE holds what read() returns right after each preset is applied, so the app can show when inputs were edited. */
 write({ ...PLANNED }); PRESET_BASE.planned = read();
-write({ ...PLANNED_LL }); PRESET_BASE.landlord = read(); // default-loaded scenario: CURRENT SCENARIO
+write({ ...PLANNED_KIT }); PRESET_BASE.kitchen = read();
+write({ ...PLANNED_LL }); PRESET_BASE.landlord = read(); // default-loaded scenario: CURRENT SCENARIO (WITH KITCHEN is opt-in)
 bind();
 render();
 </script>
@@ -1766,9 +1855,9 @@ render();
   // ---- global scenario selector (Boyan, Nov 21 2026): the whole app, incl. the Summary / Planned Statement, follows the selected scenario ----
   // Nov 25 2026 (Boyan): two labeled preset buttons; clicking one resets every input to that preset. CURRENT SCENARIO is the default.
   const scenBar = document.createElement("div"); scenBar.id = "scenBar"; scenBar.setAttribute("role", "group"); scenBar.setAttribute("aria-label", "Preset scenarios");
-  scenBar.innerHTML = `<span class="scen-lab">Preset:</span><button type="button" class="scen-btn" data-scen="planned" title="Resets every input to the pre-LOI plan (Nov v2, Founding Partner Proposal p.12)"><b>ORIGINAL SCENARIO</b><small>Pre-LOI plan · Nov v2 / proposal p.12 · 210/day in Year 3</small></button><button type="button" class="scen-btn" data-scen="landlord" title="Resets every input to the landlord’s Nov 24, 2026 LOI terms on 7,000 sf (default)"><b>CURRENT SCENARIO</b><small>Landlord LOI as offered Nov 24, 2026 (7,000 sf) · default</small></button><span id="presetState" role="status" aria-live="polite"></span><a class="res-link" href="demographic-summary-981-rollins-2026-11-20.pdf" target="_blank" rel="noopener">📄 Demographic Study Summary (PDF)</a>`; // Boyan via Jonny, Nov 25 2026: 981 Rollins demographic summary (same folder)
+  scenBar.innerHTML = `<span class="scen-lab">Preset:</span><button type="button" class="scen-btn" data-scen="planned" title="Resets every input to the pre-LOI plan (Nov v2, Founding Partner Proposal p.12)"><b>ORIGINAL SCENARIO</b><small>Pre-LOI plan · Nov v2 / proposal p.12 · 210/day in Year 3</small></button><button type="button" class="scen-btn" data-scen="landlord" title="Resets every input to the landlord’s Nov 24, 2026 LOI terms on 7,000 sf (default)"><b>CURRENT SCENARIO</b><small>Landlord LOI as offered Nov 24, 2026 (7,000 sf) · default</small></button><button type="button" class="scen-btn" data-scen="kitchen" title="Resets every input to CURRENT SCENARIO plus the shared ventless kitchen (café pays 25%)"><b>WITH KITCHEN</b><small>CURRENT + shared ventless kitchen · café pays 25%</small></button><span id="presetState" role="status" aria-live="polite"></span><a class="res-link" href="demographic-summary-981-rollins-2026-11-20.pdf" target="_blank" rel="noopener">📄 Demographic Study Summary (PDF)</a>`; // Boyan via Jonny, Nov 25 2026: 981 Rollins demographic summary (same folder)
   top.appendChild(scenBar);
-  const markScen = st => { const s = st || read(), cur = s.preset === "landlord" ? "landlord" : "planned", diff = presetDiff(s);
+  const markScen = st => { const s = st || read(), cur = presetOf(s.preset), diff = presetDiff(s);
     scenBar.querySelectorAll(".scen-btn").forEach(b => { const on = b.dataset.scen === cur; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
     const el = $("presetState"); if (!el) return;
     el.classList.toggle("mod", diff.length > 0);
@@ -1859,7 +1948,7 @@ render();
     const article = /^(8|11|18)/.test(String(upl)) ? "an" : "a";
     sum.innerHTML = `
       <h2 style="display:block">Renewal Life Space Projected Financials</h2>
-      <div class="sub" id="sumScen" style="font-weight:800;color:var(--accent);font-size:.95rem">${s.preset === "landlord" ? "CURRENT SCENARIO — Landlord LOI as offered Nov 24, 2026 (7,000 sf)" : "ORIGINAL SCENARIO — pre-LOI plan (Nov v2, p.12)"}${presetDiff(s).length ? " (modified)" : ""}</div>
+      <div class="sub" id="sumScen" style="font-weight:800;color:var(--accent);font-size:.95rem">${presetTitle(s)}${presetDiff(s).length ? " (modified)" : ""}</div>
       <div class="sub">Rockville, MD · October 2026 · Prepared for Boyan L, Lead Church Planting Pastor, Renewal Church</div>
       <p class="lead">Renewal Life Space is a non-profit community and worship space. Renewal Café, a legally separate entity created for the sole purpose of supporting the Renewal church-planting ministry, subleases part of the space, pays the building’s utilities and insurance, and gives 100% of its after-tax profit to the Renewal Ministry Center. Figures are planning estimates from the working financial model.</p>
       <p class="sub" id="sumStatus" style="margin:6px 0 0">${$("planStatus").textContent}</p>
@@ -1869,17 +1958,17 @@ render();
         <div><small>Year 5</small><b data-s="y5net">${M(m.ls[y5].net)}</b><small>Net surplus / (deficit)</small></div>
         <div><small>Year 5</small><b data-s="y5cum">${M(m.cum[5])}</b><small>Cumulative cash</small></div>
       </div>
-      ${s.preset === "landlord" ? (() => { /* Nov 25 2026 (Boyan): CURRENT SCENARIO summary shows a CURRENT-only five-year table (same model as the statements, window.__plan) instead of the ORIGINAL vs CURRENT lease comparison; that comparison stays in the Planned statement section */
+      ${isLLp(s.preset) ? (() => { /* Nov 25 2026 (Boyan): CURRENT SCENARIO summary shows a CURRENT-only five-year table (same model as the statements, window.__plan) instead of the ORIGINAL vs CURRENT lease comparison; that comparison stays in the Planned statement section */
         const sm = stmtMoney, yrs = [0,1,2,3,4,5];
         const row = (lab, f) => `<tr><td>${lab}</td>${yrs.map(i => { const v = f(i); return v === null ? "<td>–</td>" : `<td class="${v < 0 ? "neg" : ""}">${sm(v)}</td>`; }).join("")}</tr>`;
-        return `<h3 style="font-size:.95rem;margin:4px 0 8px">Five-year summary — CURRENT SCENARIO (landlord terms, Nov 24, 2026, 7,000 sf)</h3><div class="table-wrap" id="sumCur"><table class="cmp"><thead><tr><th></th>${yrs.map(y => `<th>Year ${y}</th>`).join("")}</tr></thead><tbody>
+        return `<h3 style="font-size:.95rem;margin:4px 0 8px">Five-year summary — ${s.preset === "kitchen" ? `WITH KITCHEN (CURRENT SCENARIO lease terms + shared ventless kitchen, café ${+s.kitShare}%, 7,000 sf)` : "CURRENT SCENARIO (landlord terms, Nov 24, 2026, 7,000 sf)"}</h3><div class="table-wrap" id="sumCur"><table class="cmp"><thead><tr><th></th>${yrs.map(y => `<th>Year ${y}</th>`).join("")}</tr></thead><tbody>
         ${row("Lease cash (Y0 deposit + prepaid rent; Y1–Y5 base + NNN)", i => i ? m.ls[i - 1].lease : m.y0.dep + m.y0.prepay)}
         ${row("TI allowance", i => i ? null : m.y0.ti)}
         ${row("Total income (Y0 = start-up funding)", i => i ? m.ls[i - 1].inc : m.y0.inc)}
         ${row("Total expenses", i => i ? m.ls[i - 1].exp : m.y0.exp)}
         ${row("Net surplus / (deficit)", i => i ? m.ls[i - 1].net : m.y0.net)}
         ${row("Cumulative cash", i => m.cum[i])}
-        </tbody></table><div class="hint">CURRENT SCENARIO — Landlord LOI as offered Nov 24, 2026, applied to our 7,000 sf only: ${s.rsf.toLocaleString("en-US")} RSF × ($${s.baseRent.toFixed(2)} base + $${s.nnn.toFixed(2)} NNN), +${+(s.esc * 100).toFixed(2)}%/yr from Year 2. Rent starts in Year 1 (LOI: the earlier of 12 months after lease commencement or opening); Year 0 has no rent or NNN. ${s.abatePct && s.abateMonths ? `Base rent ${s.abatePct}% abated for the ${s.abateMonths} months after rent commencement. ` : ""}The $${s.nnn.toFixed(2)}/sf NNN is the landlord’s estimate (no cap). TI ${sm(m.y0.ti)} = $140,000 less the landlord’s 1% oversight fee on the build-out hard cost (1% × ${sm(Math.round(s.pl_buildSf * s.pl_buildRate))}). ${m.y0.dep || m.y0.prepay ? `Year 0 lease cash = deposit (${sm(m.y0.dep)}) + 1 month prepaid (${sm(m.y0.prepay)}), prepaid month credited in Year 1. ` : ""}The remaining 6,241 sf is to be subleased to an outside entity and is excluded. Values are the same model calculations as the statements below.</div></div>`; })() : ""}
+        </tbody></table><div class="hint">${s.preset === "kitchen" ? "WITH KITCHEN uses the CURRENT SCENARIO lease — " : "CURRENT SCENARIO — "}Landlord LOI as offered Nov 24, 2026, applied to our 7,000 sf only: ${s.rsf.toLocaleString("en-US")} RSF × ($${s.baseRent.toFixed(2)} base + $${s.nnn.toFixed(2)} NNN), +${+(s.esc * 100).toFixed(2)}%/yr from Year 2. Rent starts in Year 1 (LOI: the earlier of 12 months after lease commencement or opening); Year 0 has no rent or NNN. ${s.abatePct && s.abateMonths ? `Base rent ${s.abatePct}% abated for the ${s.abateMonths} months after rent commencement. ` : ""}The $${s.nnn.toFixed(2)}/sf NNN is the landlord’s estimate (no cap). TI ${sm(m.y0.ti)} = $140,000 less the landlord’s 1% oversight fee on the build-out hard cost (1% × ${sm(Math.round(s.pl_buildSf * s.pl_buildRate))}). ${m.y0.dep || m.y0.prepay ? `Year 0 lease cash = deposit (${sm(m.y0.dep)}) + 1 month prepaid (${sm(m.y0.prepay)}), prepaid month credited in Year 1. ` : ""}The remaining 6,241 sf is to be subleased to an outside entity and is excluded. ${s.kitOn ? `Shared ventless kitchen: the café bears ${+s.kitShare}% of a shared kitchen (lead cook, baker, helper; opex; $${s.kitBuild.toLocaleString("en-US")} build-out): staff ${M(m.cafe[0].kitPay)} in Year 1 to ${M(m.cafe[4].kitPay)} in Year 5 and opex ${M(m.cafe[0].kitOx)} to ${M(m.cafe[4].kitOx)}, both inside café pre-tax profit, plus ${M(m.y0.kit)} of build-out in Year 0 (not depreciated here). ` : ""}Values are the same model calculations as the statements below.</div></div>`; })() : ""}
       <h3 style="font-size:.95rem;margin:4px 0 8px">Table 1. Renewal Cafe (café only): five-year after-tax income projection</h3>
       <div class="table-wrap" id="sumT1">${cloneTable("planT1")}</div>
       <div class="hint">${upl ? `* Year 3 includes ${article} ${pct(upl)}% across-the-board price increase. ` : ""}Years 1–2 and 4–5 use ${s.menuRollup ? "the menu v2 item prices (mix-weighted by category" : "the planned category prices (menu items not applied"}, incl. soup and cake at the units/day entered, 0/day by default); Years 4–5 assume an expanded sales mix.</div>
@@ -1891,10 +1980,11 @@ render();
         <li>Year 0 funding: ${K(s.fundraise)} fundraising, ${K(s.churchSeed)} church seed, a ${K(s.ti)} TI (tenant improvement) allowance${s.donY0 ? ` and ${K(s.donY0)} donations &amp; fundraising` : ""}${s.donAnnual ? `; donations &amp; fundraising ${K(s.donAnnual)}/yr in Years 1–5` : ""}.</li>
         <li>Estimate: about ${M(s.pl_buildRate)}/sf on the whole ${s.pl_buildSf.toLocaleString("en-US")} sf leased space. Build-out hard cost ${M(Math.round(s.pl_buildSf * s.pl_buildRate))}. Year 0 excludes rent during build-out (the model has none).</li>
         <li>Signage &amp; permits ${M(s.pl_sign)}. Equipment ${M(s.equip)}, POS ${M(s.pos)} and working capital ${M(s.pl_wc)} are from the café plan and the model.</li>
-        <li>Model lease: ${s.rsf.toLocaleString("en-US")} sf × ($${s.baseRent.toFixed(2)} base + $${s.nnn.toFixed(2)} NNN)${s.abatePct && s.abateMonths ? `, base rent ${pct(s.abatePct)}% abated for the first ${s.abateMonths} months` : ""}${m.y0.prepay ? `, Year 1 net of ${M(m.y0.prepay)} rent prepaid at signing` : ""} = ${M(lease1)} in Year 1, +${pct(s.esc * 100)}%/yr.${m.y0.dep ? ` Year 0 includes a ${M(m.y0.dep)} security deposit and ${M(m.y0.prepay)} prepaid rent.` : ""} ${s.preset === "landlord" ? `That is ${M(Math.abs(lease1 - o1))} ${lease1 - o1 >= 0 ? "higher" : "lower"} than the ORIGINAL SCENARIO master lease (${M(o1)}) in Year 1 and ${M(Math.abs(lease5 - o5))} ${lease5 - o5 >= 0 ? "higher" : "lower"} (${M(o5)}) in Year 5.` : `Working figure: ${M(work)} (${K(Math.round(m.ls[0].church))} Renewal + ${K(Math.round(m.ls[0].sunday))} Sunday + ${K(Math.round(m.ls[0].rent))} café), ${M(Math.abs(lease1 - work))} ${lease1 - work >= 0 ? "higher" : "lower"} in Year 1 (about ${M(Math.round(Math.abs(lease5 - work) / 100) * 100)} ${lease5 - work >= 0 ? "higher" : "lower"} by Year 5).`}</li>
-        ${s.preset === "landlord" ? `<li>Landlord Nov 24, 2026 LOI terms with no dollar amount in the model: rent starts in Year 1, at the earlier of 12 months after lease commencement or opening (Year 0 = the 12 rent-free months); NNN $${s.nnn.toFixed(2)}/sf is an estimate (no cap); the 1% TI oversight fee is applied to the build-out hard cost, not the TI amount; 11-year term plus one 5-year option; windows at tenant’s cost; HVAC as-is. The remaining 6,241 sf is a separate contract and is not in any figure.</li>` : ""}
+        <li>Model lease: ${s.rsf.toLocaleString("en-US")} sf × ($${s.baseRent.toFixed(2)} base + $${s.nnn.toFixed(2)} NNN)${s.abatePct && s.abateMonths ? `, base rent ${pct(s.abatePct)}% abated for the first ${s.abateMonths} months` : ""}${m.y0.prepay ? `, Year 1 net of ${M(m.y0.prepay)} rent prepaid at signing` : ""} = ${M(lease1)} in Year 1, +${pct(s.esc * 100)}%/yr.${m.y0.dep ? ` Year 0 includes a ${M(m.y0.dep)} security deposit and ${M(m.y0.prepay)} prepaid rent.` : ""} ${isLLp(s.preset) ? `That is ${M(Math.abs(lease1 - o1))} ${lease1 - o1 >= 0 ? "higher" : "lower"} than the ORIGINAL SCENARIO master lease (${M(o1)}) in Year 1 and ${M(Math.abs(lease5 - o5))} ${lease5 - o5 >= 0 ? "higher" : "lower"} (${M(o5)}) in Year 5.` : `Working figure: ${M(work)} (${K(Math.round(m.ls[0].church))} Renewal + ${K(Math.round(m.ls[0].sunday))} Sunday + ${K(Math.round(m.ls[0].rent))} café), ${M(Math.abs(lease1 - work))} ${lease1 - work >= 0 ? "higher" : "lower"} in Year 1 (about ${M(Math.round(Math.abs(lease5 - work) / 100) * 100)} ${lease5 - work >= 0 ? "higher" : "lower"} by Year 5).`}</li>
+        ${isLLp(s.preset) ? `<li>Landlord Nov 24, 2026 LOI terms with no dollar amount in the model: rent starts in Year 1, at the earlier of 12 months after lease commencement or opening (Year 0 = the 12 rent-free months); NNN $${s.nnn.toFixed(2)}/sf is an estimate (no cap); the 1% TI oversight fee is applied to the build-out hard cost, not the TI amount; 11-year term plus one 5-year option; windows at tenant’s cost; HVAC as-is. The remaining 6,241 sf is a separate contract and is not in any figure.</li>` : ""}
         <li>The café pays all utilities (${M(s.cafeUtil)}, +${pct(s.oxInfl * 100)}%/yr), insurance (${M(s.cafeIns)}, +${pct(s.oxInfl * 100)}%/yr) and its own office (${M(s.cafeOff)}/yr). These are deducted before its donation, so they show as $0 here to avoid counting them twice.</li>
         ${s.donY0 || s.donAnnual ? `<li>Donations &amp; fundraising: Funds to sponsor the core cost for Renewal Life Space quarterly community impact projects.</li>` : ""}
+        ${s.kitOn ? `<li>Shared ventless kitchen (WITH KITCHEN): one UL 710B ventless production kitchen (no Type I hood) makes the daycare’s meals and the café’s soups, cakes and baked goods. Lead cook ${M(s.kitCookSal)}/yr; baker ${"$" + s.kitBakerHr.toFixed(2)}/hr (${[1,2,3,4,5].map(y => +s["kitBakerFte_y" + y]).join("/")} FTE); helper ${"$" + s.kitHelperHr.toFixed(2)}/hr (${[1,2,3,4,5].map(y => +s["kitHelperFte_y" + y]).join("/")} FTE); ${+s.kitBurden}% burden, +${pct(s.wageGrowth)}%/yr. Kitchen opex ${M(s.kitOpex)}/yr and build-out ${M(s.kitBuild)} (100%); the café bears ${+s.kitShare}% (daycare ${100 - s.kitShare}%). Café in-house costs: pastry $${s.pastry_cost.toFixed(2)}, sandwich $${s.sandwich_cost.toFixed(2)}, quiche $${s.quiche_cost.toFixed(2)}, soup $${s.soup_cost.toFixed(2)}, cake $${s.cake_cost.toFixed(2)}; soup and cake about ${Math.round(s.pl_soup_y1 * s.pl_cust_y1)} and ${Math.round(s.pl_cake_y1 * s.pl_cust_y1)}/day in Year 1. All estimates; not a bid. UL 710B approval, a licensee agreement and a kitchen bid are still needed, and no extra rent or square footage is added for the kitchen.</li>` : ""}
       </ol>
       <p class="hint">Café: open ${s.openDays} days/yr (closed Saturdays and 9 holidays); ${s.menuRollup ? `menu v2 item prices (${MENU_ITEMS.length} items; average coffee ${money2(s.coffee_sale)})` : `planned category prices (coffee ${money2(s.coffee_sale)}; menu items not applied)`}${upl ? `, +${pct(upl)}% in Year 3` : ""}; Year 4–5 mix: pastry ${pct(s.pl_pastry_y4 * 100)}%, sandwich ${pct(s.pl_sandwich_y4 * 100)}%, quiche ${pct(s.pl_quiche_y4 * 100)}%, smoothie ${pct(s.pl_smoothie_y4 * 100)}% of customers, soup and cake ${Math.round(s.pl_soup_y4 * s.pl_cust_y4)} and ${Math.round(s.pl_cake_y4 * s.pl_cust_y4)}/day, plus add-ons and catering. Card fees ${pct(s.processing * 100)}%. Privately owned C-corp donating 100% of after-tax profit; tax at ${pct(s.taxFed)}% federal + ${pct(s.taxMd)}% Maryland, with the charitable deduction capped at about ${pct(s.taxCeil - s.taxFloor)}% of taxable income. Sublease ${M(m.ls[0].rent)}/yr${s.subEsc ? `, +${pct(s.subEsc * 100)}%/yr` : ", flat"}. Events use the base case (${s.eventsN} × ${M(s.eventsFee)}); the aim-for case (${AIM.eventsN} × ${M(AIM.eventsFee)}) adds ${M(aimEv)}/yr.</p>
       <p class="hint">These are planning estimates. They are not audited, and the final structure must be confirmed by a Maryland CPA.</p>`;
@@ -1995,12 +2085,12 @@ render();
   };
   try {
     let raw = localStorage.getItem(KEY);
-    /* Two presets: ORIGINAL SCENARIO (planned, p.12) and CURRENT SCENARIO (landlord Nov 24, 2026 terms, 7,000 sf). A save from a removed scenario is dropped.
+    /* Three presets: ORIGINAL SCENARIO (planned, p.12), CURRENT SCENARIO (landlord Nov 24, 2026 terms, 7,000 sf) and WITH KITCHEN (CURRENT + shared ventless kitchen). A save from a removed scenario is dropped.
        Nov 25 2026 (Boyan): CURRENT SCENARIO is the default on page load, so a save made before the preset buttons (which opened on the old
        Scenario 1 default) is dropped once and the page opens on CURRENT SCENARIO; saves made after that are restored as usual. */
-    try { const p0 = raw && JSON.parse(raw).preset; if (raw && ((p0 !== "planned" && p0 !== "landlord") || !localStorage.getItem(PV))) { localStorage.removeItem(KEY); localStorage.setItem(DONE, "1"); raw = null; } } catch (e) { raw = null; }
+    try { const p0 = raw && JSON.parse(raw).preset; if (raw && (!PRESET_LIST.includes(p0) || !localStorage.getItem(PV))) { localStorage.removeItem(KEY); localStorage.setItem(DONE, "1"); raw = null; } } catch (e) { raw = null; }
     localStorage.setItem(PV, "1");
-    if (raw) { const st = JSON.parse(raw); const mig = !localStorage.getItem(SC) && migrateSoupCake(st); write(st); render(); if (mig || st.menuVersion !== MENU_VERSION || st.menuRollup === undefined) save(); }
+    if (raw) { const st = JSON.parse(raw); const mig = !localStorage.getItem(SC) && st.preset !== "kitchen" && migrateSoupCake(st); /* WITH KITCHEN saves keep soup/cake 0.0625 and the in-house costs */ write(st); render(); if (mig || st.menuVersion !== MENU_VERSION || st.menuRollup === undefined) save(); }
     else if (!localStorage.getItem(DONE)) {
       const old = localStorage.getItem(OLD);
       if (old) { write(JSON.parse(old)); render(); save(); }
