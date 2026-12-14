@@ -1984,6 +1984,7 @@ render();
   const groups = { summary: [sum] };
   ["planned","cafe","occupancy","income","staffing","startup"].forEach(k => { groups[k] = [$(k)]; });
   if ($("opex")) groups.occupancy.push($("opex"));
+  if ($("boughtIn")) groups.cafe.push($("boughtIn")); // Dec 14 2026: bought-in soup & cake card belongs to the Cafe Menu tab only (it sat outside every tab group, so it showed above every other tab and pushed their content off screen)
   if ($("drinks")) groups.drinks = [$("drinks")];
   if ($("other")) groups.other = [$("other")];
   else {
